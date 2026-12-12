@@ -225,6 +225,19 @@ greeter_install() {
   sudo systemctl enable lightdm
 }
 
+# Merge our Firefox policy (force-install FoxyProxy + its 3 lab proxies via the
+# 3rdparty managed-storage key, plus the bookmarks toolbar) into Kali's own
+# distribution policies.json. Keep the distro's pristine copy and re-merge from
+# it so a re-bake is idempotent rather than stacking.
+firefox_policy_install() {
+  local pol=/usr/lib/firefox-esr/distribution/policies.json
+  local extra="$SCRIPT_DIR/firefox-policies-extra.json"
+  sudo install -d "$(dirname "$pol")"
+  [ -f "$pol" ] || echo '{"policies":{}}' | sudo tee "$pol" >/dev/null
+  [ -f "$pol.vmb-orig" ] || sudo cp "$pol" "$pol.vmb-orig"
+  jq -s '.[0] * .[1]' "$pol.vmb-orig" "$extra" | sudo tee "$pol" >/dev/null
+}
+
 # Debian ships the binary as `yarnpkg`; markdown-preview.nvim builds with `yarn`.
 yarn_symlink() {
   [ -e /usr/local/bin/yarn ] || sudo ln -sf /usr/bin/yarnpkg /usr/local/bin/yarn
@@ -255,6 +268,7 @@ aws_install
 docker_install
 sops_install
 yarn_symlink
+firefox_policy_install
 
 # rust toolchain (unattended)
 # ~/.cargo/bin is not on a non-login PATH, so test the path, not the command.
