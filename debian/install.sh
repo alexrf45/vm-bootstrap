@@ -19,7 +19,7 @@ base_desktop_install() {
     rofi rtkit alsa-utils thermald fonts-anonymous-pro \
     pipewire-audio powerline network-manager-applet xterm xsel speech-dispatcher \
     gvfs openvpn pavucontrol zsh gnupg2 \
-    pass paprefs inotify-tools notification-daemon bluez \
+    pass inotify-tools notification-daemon bluez \
     links ffmpeg rsync upx-ucl wget tmux tmuxp unzip \
     gzip p7zip-full rng-tools bash-completion zathura zathura-pdf-poppler poppler-data \
     ueberzug thunar sqlitebrowser sqlite3 python3 python3-pip \
