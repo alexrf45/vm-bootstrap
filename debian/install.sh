@@ -121,6 +121,27 @@ shell_config_install() {
   sed -i '/zsh-completions/d' "$HOME/.zshrc"
 }
 
+# Images provisioned before the fold still carry the alexrf45/dotfiles bare
+# checkout. ~/.cfg existing is the signal those files came from that repo rather
+# than from the user, so clear what we no longer install — identity files above
+# all. Everything still wanted is reinstalled right after.
+legacy_dotfiles_purge() {
+  [ -d "$HOME/.cfg" ] || return 0
+  echo "[*] clearing the legacy ~/.cfg dotfiles checkout"
+  rm -rf "$HOME/.cfg" \
+    "$HOME/.ssh/config" \
+    "$HOME/.config/git/config" \
+    "$HOME/.config/git/allowed_signers" \
+    "$HOME/.config/1Password" \
+    "$HOME/.config/k9s" \
+    "$HOME/.local/share/k9s" \
+    "$HOME/.config/lazygit" \
+    "$HOME/.config/ncspot" \
+    "$HOME/.local/share/applications/mGBA.desktop" \
+    "$HOME/.gitignore"
+  rm -rf "$HOME"/.config/nvim.bak.*
+}
+
 # Desktop layer (i3/picom/rofi/kitty/nvim overlay) vendored alongside this
 # script. The old bare-repo checkout of alexrf45/dotfiles is gone: it is frozen
 # upstream and carried host-specific paths and personal identity files.
@@ -206,6 +227,7 @@ font_install
 ohmyzsh_install
 miniplug_install
 neovim_config_install
+legacy_dotfiles_purge
 shell_config_install
 dotfiles_install
 i3blocks_scripts_install
