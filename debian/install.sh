@@ -108,6 +108,10 @@ scrt_checkout() {
 shell_config_install() {
   scrt_checkout
   local z="$SCRT_DIR/resources/zsh"
+  # ~/.zsh is wholly bootstrap-owned and .zshrc sources every file in it, so
+  # rebuild it: a prior image's layers (aws/kube/tf/history…) must not linger.
+  rm -rf "$HOME/.zsh"
+  mkdir -p "$HOME/.zsh"
   install -m0644 "$z/.zshrc" "$HOME/.zshrc"
   install -m0644 "$z/.zprofile" "$HOME/.zprofile"
   install -m0644 "$z/aliases" "$HOME/.zsh/aliases"
