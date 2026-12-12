@@ -1,0 +1,23 @@
+session_name: kali
+windows:
+  - window_name: notes
+    layout: tiled
+    panes:
+      - cd ~/fr3d && v
+  - window_name: kali
+    layout: tiled
+    panes:
+      - cd ~/hackthebox/
+  - window_name: host
+    layout: tiled
+    panes:
+      - btop
+  - window_name: vpn
+    layout: tiled
+    panes:
+      - htb
+  - window_name: lab
+    layout: tiled
+    panes:
+      - cd ~/th0th/
+

@@ -3,9 +3,26 @@
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
-# User whose home gets the dotfiles/config and who joins the docker group.
-# Runs as the invoking (non-root) user; falls back to the sudo caller.
-TARGET_USER="${SUDO_USER:-$(id -un)}"
+
+# Everything here lands in the invoking user's $HOME, so refuse root: under sudo
+# $HOME is /root while the dotfiles/group changes would target the caller.
+if [ "$(id -u)" -eq 0 ]; then
+  echo "[!] run this as the target user, not root — it installs into \$HOME" >&2
+  exit 1
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$SCRIPT_DIR/dotfiles"
+TARGET_USER="$(id -un)"
+
+# SCRT owns the shell config (resources/zsh + starship.toml + tmux.conf). The lab
+# firstboot already clones SCRT and passes SCRT_DIR; standalone runs clone it.
+SCRT_REPO="${SCRT_REPO:-https://github.com/alexrf45/SCRT.git}"
+SCRT_DIR="${SCRT_DIR:-}"
+
+# Kali has no i3blocks-contrib package and the bar's blocks live in that repo.
+I3BLOCKS_CONTRIB_REF="9d66d81da8d521941a349da26457f4965fd6fcbd"
+SOPS_FALLBACK_VERSION="v3.13.3"
 
 echo "============================================"
 echo "[$(date)] First-boot setup starting (user=$TARGET_USER)..."
@@ -24,7 +41,10 @@ base_desktop_install() {
     gzip p7zip-full rng-tools bash-completion zathura zathura-pdf-poppler poppler-data \
     ueberzug thunar sqlitebrowser sqlite3 python3 python3-pip \
     python3-requests python3-virtualenv pipx remmina \
-    terminator alacritty yq ripgrep jq age neovim \
+    terminator alacritty kitty yq ripgrep jq age neovim \
+    pulseaudio-utils playerctl \
+    starship zsh-autosuggestions zsh-syntax-highlighting \
+    fzf zoxide bat fd-find \
     qemu-guest-agent spice-vdagent
 }
 
@@ -35,6 +55,7 @@ directory_setup() {
     "$HOME/.config/i3" \
     "$HOME/.config/rofi" \
     "$HOME/.ssh" \
+    "$HOME/.zsh" \
     "$HOME/.miniplug/plugins" \
     "$HOME/projects" \
     "$HOME/.docker" \
@@ -42,25 +63,71 @@ directory_setup() {
     "$HOME/.downloads"
 }
 
+# Iosevka/JetBrainsMono for the terminals, UbuntuMono for the i3 bar font.
 font_install() {
   mkdir -p "$HOME/.local/share/fonts/"
   (
     cd "$HOME/.downloads"
-    wget -q https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/Iosevka.zip
-    wget -q https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/JetBrainsMono.zip
-    unzip -o Iosevka.zip -d "$HOME/.local/share/fonts/"
-    unzip -o JetBrainsMono.zip -d "$HOME/.local/share/fonts/"
-    rm -f Iosevka.zip JetBrainsMono.zip
+    for f in Iosevka JetBrainsMono UbuntuMono; do
+      if find "$HOME/.local/share/fonts" -iname "${f}NerdFont*" -print -quit | grep -q .; then
+        echo "[=] $f Nerd Font already installed, skipping."
+        continue
+      fi
+      wget -q "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/${f}.zip"
+      unzip -o "${f}.zip" -d "$HOME/.local/share/fonts/"
+      rm -f "${f}.zip"
+    done
   )
   fc-cache -f
 }
 
+ohmyzsh_install() {
+  if [ ! -d "$HOME/.oh-my-zsh" ]; then
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
+      sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+  fi
+  # SCRT's .zshrc lists these two as oh-my-zsh plugins; Kali packages them, so
+  # point oh-my-zsh at the packaged scripts instead of cloning them.
+  for p in zsh-autosuggestions zsh-syntax-highlighting; do
+    mkdir -p "$HOME/.oh-my-zsh/custom/plugins/$p"
+    ln -sf "/usr/share/$p/$p.zsh" \
+      "$HOME/.oh-my-zsh/custom/plugins/$p/$p.plugin.zsh"
+  done
+}
+
+scrt_checkout() {
+  if [ -n "$SCRT_DIR" ] && [ -d "$SCRT_DIR/resources/zsh" ]; then
+    return
+  fi
+  SCRT_DIR="$HOME/.lab-bootstrap/scrt-resources"
+  rm -rf "$SCRT_DIR"
+  git clone --depth 1 "$SCRT_REPO" "$SCRT_DIR"
+}
+
+# The shell layer comes from SCRT so the VM matches the SCRT containers.
+shell_config_install() {
+  scrt_checkout
+  local z="$SCRT_DIR/resources/zsh"
+  install -m0644 "$z/.zshrc" "$HOME/.zshrc"
+  install -m0644 "$z/.zprofile" "$HOME/.zprofile"
+  install -m0644 "$z/aliases" "$HOME/.zsh/aliases"
+  install -m0644 "$z/functions.sh" "$HOME/.zsh/functions.sh"
+  install -D -m0644 "$z/kali.zsh-theme" "$HOME/.oh-my-zsh/custom/themes/kali.zsh-theme"
+  install -D -m0644 "$SCRT_DIR/resources/starship.toml" "$HOME/.config/starship.toml"
+  install -m0644 "$SCRT_DIR/resources/tmux.conf" "$HOME/.tmux.conf"
+  # Curated recall history, but never clobber a real one.
+  [ -f "$HOME/.history" ] || install -m0600 "$z/history" "$HOME/.history"
+  # /tmp/zsh-completions only exists in SCRT's container images.
+  sed -i '/zsh-completions/d' "$HOME/.zshrc"
+}
+
+# Desktop layer (i3/picom/rofi/kitty/nvim overlay) vendored alongside this
+# script. The old bare-repo checkout of alexrf45/dotfiles is gone: it is frozen
+# upstream and carried host-specific paths and personal identity files.
 dotfiles_install() {
   rm -f "$HOME/.bashrc" "$HOME/.profile"
-  echo ".cfg" >>"$HOME/.gitignore"
-  [ -d "$HOME/.cfg" ] || git clone https://github.com/alexrf45/dotfiles.git "$HOME/.cfg"
-  /usr/bin/git --git-dir="$HOME/.cfg/.git" --work-tree="$HOME" config --local status.showUntrackedFiles no
-  /usr/bin/git --git-dir="$HOME/.cfg/.git" --work-tree="$HOME" checkout -f
+  cp -a "$DOTFILES_DIR/." "$HOME/"
+  sudo chsh -s "$(command -v zsh)" "$TARGET_USER"
 }
 
 miniplug_install() {
@@ -69,10 +136,26 @@ miniplug_install() {
     -o "$HOME/.miniplug/plugins/miniplug.zsh"
 }
 
+# LazyVim starter first; dotfiles_install then overlays colors/ + lua/plugins/.
 neovim_config_install() {
-  [ -d "$HOME/.config/nvim" ] && mv "$HOME/.config/nvim" "$HOME/.config/nvim.bak.$$"
-  git clone https://github.com/LazyVim/starter "$HOME/.config/nvim"
-  rm -rf "$HOME/.config/nvim/.git"
+  if [ ! -f "$HOME/.config/nvim/init.lua" ]; then
+    git clone --depth 1 https://github.com/LazyVim/starter "$HOME/.config/nvim"
+    rm -rf "$HOME/.config/nvim/.git"
+  else
+    echo "[=] neovim config already present, skipping LazyVim starter."
+  fi
+}
+
+i3blocks_scripts_install() {
+  local tmp
+  tmp="$(mktemp -d)"
+  git clone -q https://github.com/vivien/i3blocks-contrib.git "$tmp/contrib"
+  git -C "$tmp/contrib" checkout -q "$I3BLOCKS_CONTRIB_REF"
+  sudo install -d /usr/share/i3blocks
+  for b in cpu_usage iface memory volume-pulseaudio; do
+    sudo install -m0755 "$tmp/contrib/$b/$b" "/usr/share/i3blocks/$b"
+  done
+  rm -rf "$tmp"
 }
 
 aws_install() {
@@ -99,15 +182,20 @@ docker_install() {
 
 sops_install() {
   if ! command -v sops &>/dev/null; then
-    SOPS_VERSION=$(curl -s "https://api.github.com/repos/getsops/sops/releases/latest" | grep -Po '"tag_name": "\K[^"]*')
-    sudo curl -Lo /usr/local/bin/sops "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.amd64"
+    local version
+    # The releases API is rate-limited per IP; fall back to a pin.
+    version="$(curl -fsSL "https://api.github.com/repos/getsops/sops/releases/latest" |
+      grep -Po '"tag_name": "\K[^"]*' || true)"
+    version="${version:-$SOPS_FALLBACK_VERSION}"
+    sudo curl -fsSLo /usr/local/bin/sops \
+      "https://github.com/getsops/sops/releases/download/${version}/sops-${version}.linux.amd64"
     sudo chmod +x /usr/local/bin/sops
   fi
 }
 
 greeter_install() {
-  sudo cp lightdm-gtk-greeter.conf /etc/lightdm/lightdm-gtk-greeter.conf
-  sudo cp skull.jpg /usr/share/pixmaps/nice.jpg
+  sudo install -m0644 "$SCRIPT_DIR/lightdm-gtk-greeter.conf" /etc/lightdm/lightdm-gtk-greeter.conf
+  sudo install -m0644 "$SCRIPT_DIR/skull.jpg" /usr/share/pixmaps/nice.jpg
   sudo systemctl enable lightdm
 }
 
@@ -115,18 +203,30 @@ sudo apt-get update
 base_desktop_install
 directory_setup
 font_install
-dotfiles_install
+ohmyzsh_install
 miniplug_install
 neovim_config_install
+shell_config_install
+dotfiles_install
+i3blocks_scripts_install
 aws_install
 docker_install
 sops_install
 
 # rust toolchain (unattended)
-curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh -s -- -y
+# ~/.cargo/bin is not on a non-login PATH, so test the path, not the command.
+if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+  curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh -s -- -y
+else
+  echo "[=] rustup already installed, skipping."
+fi
 
 # brave browser
-curl -fsS https://dl.brave.com/install.sh | sh
+if ! command -v brave-browser &>/dev/null; then
+  curl -fsS https://dl.brave.com/install.sh | sh
+else
+  echo "[=] Brave already installed, skipping."
+fi
 
 greeter_install
 
