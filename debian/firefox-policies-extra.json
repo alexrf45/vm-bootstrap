@@ -1,0 +1,110 @@
+{
+  "policies": {
+    "ExtensionSettings": {
+      "foxyproxy@eric.h.jung": {
+        "installation_mode": "force_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/foxyproxy-standard/latest.xpi"
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "foxyproxy@eric.h.jung": {
+          "mode": "disable",
+          "data": [
+            {
+              "active": true,
+              "title": "Burp 8080",
+              "type": "http",
+              "hostname": "127.0.0.1",
+              "port": "8080",
+              "username": "",
+              "password": "",
+              "cc": "",
+              "city": "",
+              "color": "#e67e22",
+              "pac": "",
+              "pacString": "",
+              "proxyDNS": false,
+              "include": [],
+              "exclude": [],
+              "tabProxy": []
+            },
+            {
+              "active": true,
+              "title": "SOCKS 1080",
+              "type": "socks5",
+              "hostname": "127.0.0.1",
+              "port": "1080",
+              "username": "",
+              "password": "",
+              "cc": "",
+              "city": "",
+              "color": "#2980b9",
+              "pac": "",
+              "pacString": "",
+              "proxyDNS": true,
+              "include": [],
+              "exclude": [],
+              "tabProxy": []
+            },
+            {
+              "active": true,
+              "title": "Tor 9050",
+              "type": "socks5",
+              "hostname": "127.0.0.1",
+              "port": "9050",
+              "username": "",
+              "password": "",
+              "cc": "",
+              "city": "",
+              "color": "#8e44ad",
+              "pac": "",
+              "pacString": "",
+              "proxyDNS": true,
+              "include": [],
+              "exclude": [],
+              "tabProxy": []
+            }
+          ]
+        }
+      }
+    },
+    "Bookmarks": [
+      {
+        "Title": "HackTheBox",
+        "URL": "https://app.hackthebox.com",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "GTFOBins",
+        "URL": "https://gtfobins.github.io",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "LOLBAS",
+        "URL": "https://lolbas-project.github.io",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "revshells",
+        "URL": "https://www.revshells.com",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "CyberChef",
+        "URL": "https://gchq.github.io/CyberChef/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "PayloadsAllTheThings",
+        "URL": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "HackTricks",
+        "URL": "https://book.hacktricks.xyz",
+        "Placement": "toolbar"
+      }
+    ]
+  }
+}
