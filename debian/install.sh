@@ -58,7 +58,7 @@ font_install() {
 dotfiles_install() {
   rm -f "$HOME/.bashrc" "$HOME/.profile"
   echo ".cfg" >>"$HOME/.gitignore"
-  git clone https://github.com/alexrf45/dotfiles.git "$HOME/.cfg"
+  [ -d "$HOME/.cfg" ] || git clone https://github.com/alexrf45/dotfiles.git "$HOME/.cfg"
   /usr/bin/git --git-dir="$HOME/.cfg/.git" --work-tree="$HOME" config --local status.showUntrackedFiles no
   /usr/bin/git --git-dir="$HOME/.cfg/.git" --work-tree="$HOME" checkout -f
 }
@@ -67,17 +67,6 @@ miniplug_install() {
   curl -sL --create-dirs \
     https://raw.githubusercontent.com/YerinAlexey/miniplug/refs/heads/master/miniplug.zsh \
     -o "$HOME/.miniplug/plugins/miniplug.zsh"
-}
-
-tf_install() {
-  wget -O- https://apt.releases.hashicorp.com/gpg |
-    gpg --dearmor |
-    sudo tee /usr/share/keyrings/hashicorp-archive-keyring.gpg >/dev/null
-  echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] \
-https://apt.releases.hashicorp.com $(. /etc/os-release && echo "${VERSION_CODENAME:-bookworm}") main" |
-    sudo tee /etc/apt/sources.list.d/hashicorp.list
-  sudo apt-get update
-  sudo apt-get install -y terraform
 }
 
 neovim_config_install() {
@@ -130,7 +119,6 @@ dotfiles_install
 miniplug_install
 neovim_config_install
 aws_install
-tf_install
 docker_install
 sops_install
 
