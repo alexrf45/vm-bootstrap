@@ -32,7 +32,7 @@ base_desktop_install() {
   sudo apt-get install -y \
     lightdm lightdm-gtk-greeter i3-wm i3blocks \
     i3lock i3status dmenu feh man-db flameshot \
-    curl wget papirus-icon-theme picom \
+    curl wget papirus-icon-theme \
     rofi rtkit alsa-utils thermald fonts-anonymous-pro \
     pipewire-audio powerline network-manager-applet xterm xsel speech-dispatcher \
     gvfs openvpn pavucontrol zsh gnupg2 \
@@ -42,6 +42,7 @@ base_desktop_install() {
     ueberzug thunar sqlitebrowser sqlite3 python3 python3-pip \
     python3-requests python3-virtualenv pipx remmina \
     terminator alacritty kitty yq ripgrep jq age neovim \
+    nodejs npm yarnpkg \
     pulseaudio-utils playerctl \
     starship zsh-autosuggestions zsh-syntax-highlighting \
     fzf zoxide bat fd-find \
@@ -146,7 +147,7 @@ legacy_dotfiles_purge() {
   rm -rf "$HOME"/.config/nvim.bak.*
 }
 
-# Desktop layer (i3/picom/rofi/kitty/nvim overlay) vendored alongside this
+# Desktop layer (i3/rofi/kitty/nvim overlay) vendored alongside this
 # script. The old bare-repo checkout of alexrf45/dotfiles is gone: it is frozen
 # upstream and carried host-specific paths and personal identity files.
 dotfiles_install() {
@@ -224,6 +225,11 @@ greeter_install() {
   sudo systemctl enable lightdm
 }
 
+# Debian ships the binary as `yarnpkg`; markdown-preview.nvim builds with `yarn`.
+yarn_symlink() {
+  [ -e /usr/local/bin/yarn ] || sudo ln -sf /usr/bin/yarnpkg /usr/local/bin/yarn
+}
+
 sudo apt-get update
 base_desktop_install
 directory_setup
@@ -238,6 +244,7 @@ i3blocks_scripts_install
 aws_install
 docker_install
 sops_install
+yarn_symlink
 
 # rust toolchain (unattended)
 # ~/.cargo/bin is not on a non-login PATH, so test the path, not the command.

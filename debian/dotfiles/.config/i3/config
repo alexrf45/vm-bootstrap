@@ -164,7 +164,6 @@ smart_gaps on
 
 exec_always --no-startup-id feh --no-fehbg --bg-fill $HOME/.config/pictures/dark-waves.jpg
 
-exec_always --no-startup-id picom --config ~/.config/picom.conf -b
 
 exec --no-startup-id "i3-msg 'workspace 1; exec kitty --config ~/.config/kitty/kitty.conf'"
 exec --no-startup-id "i3-msg 'workspace 2; exec brave-browser'"
@@ -179,8 +178,7 @@ client.focused_inactive #333333 #5F676A #ffffff #484e50
 client.unfocused        #333333 #424242 #888888 #292d2e
 client.urgent           #C10004 #900000 #ffffff #900000
 
-exec_always --no-startup-id xrandr --output HDMI-1 --mode 1920x1080 --same-as eDP-1
-#exec_always --no-startup-id xrandr --output HDMI-1 --mode 1920x1080 --left-of eDP-1
+exec_always --no-startup-id xrandr --output Virtual-1 --mode 1920x1080
 
 exec_always --no-startup-id xset s off
 
@@ -190,5 +188,3 @@ exec_always --no-startup-id xset s noblank
 
 #exec --no-startup-id rclone mount remote:linux_laptop ~/ProtonDrive --vfs-cache-mode full &
 
-workspace 1 output HDMI-1
-#workspace 2 output eDP-1
