@@ -87,9 +87,9 @@ aws_install() {
 
 docker_install() {
   if ! command -v docker &>/dev/null; then
-    curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
-    sh /tmp/get-docker.sh
-    rm -f /tmp/get-docker.sh
+    # get.docker.com keys its apt repo on the distro codename, which 404s on
+    # kali-rolling — Kali packages docker itself.
+    sudo apt-get install -y docker.io docker-compose
     sudo usermod -aG docker "$TARGET_USER"
     sudo systemctl enable docker
   else
