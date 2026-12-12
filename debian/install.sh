@@ -230,8 +230,18 @@ yarn_symlink() {
   [ -e /usr/local/bin/yarn ] || sudo ln -sf /usr/bin/yarnpkg /usr/local/bin/yarn
 }
 
+# No compositor on the VM: on QXL (no GL accel) picom pegs the CPU and flickers
+# rofi. It ships an XDG autostart that runs independent of i3, and an image from
+# an earlier bake still carries it, so purge rather than merely omit it.
+picom_purge() {
+  if dpkg -l picom 2>/dev/null | grep -q '^ii'; then
+    sudo apt-get purge -y picom
+  fi
+}
+
 sudo apt-get update
 base_desktop_install
+picom_purge
 directory_setup
 font_install
 ohmyzsh_install
